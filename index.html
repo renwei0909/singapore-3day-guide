@@ -154,6 +154,12 @@ ol.tl{list-style:none;margin:0;padding:0}
 .leaflet-popup-content{font-family:var(--font-body);font-size:13px;line-height:1.6}
 .busb{color:var(--green);font-weight:600;margin-right:6px}
 .hop.home b.busb{color:var(--green)}
+.ph{display:block;object-fit:cover;border-radius:6px;background:var(--line)}
+.stop .ph{float:right;width:168px;height:112px;margin:2px 0 8px 14px}
+.stop .body::after{content:"";display:block;clear:both}
+.item .ph{width:100%;height:140px;margin-bottom:4px}
+#credits{margin-top:8px}#credits summary{cursor:pointer}#credits a{color:inherit}
+@media (max-width:640px){.stop .ph{float:none;width:100%;height:150px;margin:0 0 8px}}
 .maplink{font-size:13px;white-space:nowrap}
 .item .where{font-size:14px}
 
@@ -252,7 +258,7 @@ footer{margin-top:36px;padding:20px 0 48px;border-top:1px solid var(--line);font
   </div>
 </section>
 
-<footer>票价为大致参考价（新加坡元），演出场次和开放时间会调整，出发前请在各景点官网确认。</footer>
+<footer>票价为大致参考价（新加坡元），演出场次和开放时间会调整，出发前请在各景点官网确认。<details id="credits"><summary>图片来源</summary><span id="creditlist"></span></details></footer>
 </div>
 
 <script>
@@ -269,10 +275,12 @@ const DAYS = [
       note: "云雾林和花穹都有空调，正好躲过最热的时段。户外花园和超级树树下免费。" },
     { via: "步行 10 分钟，走连桥穿过酒店", t: "18:00", name: "金沙空中观景台", en: "SkyPark Observation Deck", m: [["CE1","DT16"], "海湾舫"], dur: "1 小时", fee: "约 S$35 起", type: "景点",
       note: "日落大约在 19:00，提前一小时上去占位置。不想花钱可以改逛楼下购物中心。" },
-    { via: "步行 10 分钟回花园", t: "19:45", name: "超级树灯光秀", en: "Garden Rhapsody", m: [["TE22"], "滨海湾花园"], dur: "15 分钟", fee: 0, type: "演出",
-      note: "每晚一般 19:45、20:45 两场。躺在树下的地面上看效果最好。" },
-    { via: "步行 15 分钟到金沙前的活动广场", t: "21:00", name: "幻彩生辉水舞秀", en: "Spectra", m: [["CE1","DT16"], "海湾舫"], dur: "15 分钟", fee: 0, type: "演出",
-      note: "每晚一般 20:00、21:00 两场，周末加场。看完直接坐地铁回酒店。" }
+    { via: "坐电梯下楼", t: "19:00", name: "金沙购物中心晚餐", en: "Rasapura Masters Marina Bay Sands", m: [["CE1","DT16"], "海湾舫"], dur: "50 分钟", fee: "约 S$10–20", type: "美食",
+      note: "购物中心地下的美食广场，本地小吃比较全，比楼上的餐厅便宜很多。吃完走到门口的活动广场正好赶上水舞秀。" },
+    { via: "步行 5 分钟到门口的活动广场", t: "20:00", name: "幻彩生辉水舞秀", en: "Spectra", m: [["CE1","DT16"], "海湾舫"], dur: "15 分钟", fee: 0, type: "演出",
+      note: "看第一场，一般是 20:00，周末有加场。站在广场中间靠水边的位置看得最全。" },
+    { via: "步行 15 分钟，穿过酒店走连桥进花园", t: "20:45", name: "超级树灯光秀", en: "Garden Rhapsody", m: [["TE22"], "滨海湾花园"], dur: "15 分钟", fee: 0, type: "演出",
+      note: "看第二场，一般是 20:45。躺在树下的地面上看效果最好。看完走回海湾舫站约 10 分钟。" }
   ]},
   { n: 2, title: "圣淘沙", sub: "先环球影城，再海洋馆", fee: "门票约 S$160", stops: [
     { t: "09:00", name: "港湾站进岛", en: "Sentosa Express", m: [["NE1","CC29"], "港湾"], dur: "20 分钟", fee: "约 S$4", type: "景点",
@@ -292,7 +300,7 @@ const DAYS = [
     { t: "08:30", name: "牛车水", en: "Chinatown", m: [["NE4","DT19"], "牛车水"], dur: "2 小时", fee: 0, type: "景点",
       note: "先吃咖椰吐司配南洋咖啡，再看佛牙寺和马里安曼兴都庙。佛牙寺就在麦士威站旁边。" },
     { via: "滨海市区线 5 站到武吉士", t: "11:00", name: "甘榜格南", en: "Kampong Glam", m: [["EW12","DT14"], "武吉士"], dur: "2.5 小时", fee: 0, type: "景点",
-      note: "苏丹回教堂的金色圆顶，哈芝巷的彩色小店和涂鸦。午餐在这里吃马来菜或中东菜。" },
+      note: "苏丹回教堂的金色圆顶，哈芝巷的彩色小店和涂鸦。回教堂中午礼拜时段和周五中午不接待游客，想进去就一到先去。午餐在这里吃马来菜或中东菜。" },
     { via: "滨海市区线 2 站到小印度", t: "14:00", name: "小印度", en: "Little India", m: [["NE7","DT12"], "小印度"], dur: "1.5 小时", fee: 0, type: "景点",
       note: "维拉玛卡里雅曼庙、彩色的陈东龄故居，竹脚中心可以喝一杯拉茶。" },
     { via: "滨海市区线 3 站到植物园", t: "16:00", name: "植物园和国家胡姬园", en: "Botanic Gardens", m: [["CC19","DT9"], "植物园"], dur: "1.5 小时", fee: "胡姬园约 S$15", type: "景点",
@@ -305,7 +313,7 @@ const DAYS = [
 const LL = {
   "新加坡国立大学":[1.3050,103.7735],"NUS 食堂午餐":[1.3038,103.7742],"鱼尾狮公园":[1.2868,103.8545],"市政区老建筑":[1.2903,103.8517],"老巴刹午餐":[1.2807,103.8504],
   "滨海湾花园冷室":[1.2842,103.8655],"金沙空中观景台":[1.2838,103.8610],"超级树灯光秀":[1.2818,103.8638],
-  "幻彩生辉水舞秀":[1.2850,103.8599],"港湾站进岛":[1.2640,103.8212],"新加坡环球影城":[1.2540,103.8238],
+  "幻彩生辉水舞秀":[1.2850,103.8599],"金沙购物中心晚餐":[1.2826,103.8588],"港湾站进岛":[1.2640,103.8212],"新加坡环球影城":[1.2540,103.8238],
   "新加坡海洋馆":[1.2583,103.8205],"西乐索海滩":[1.2545,103.8125],"时光之翼":[1.2513,103.8178],
   "怡丰城晚餐":[1.2652,103.8235],"牛车水":[1.2815,103.8442],"甘榜格南":[1.3022,103.8590],
   "小印度":[1.3078,103.8525],"植物园和国家胡姬园":[1.3120,103.8146],"克拉码头":[1.2906,103.8465],
@@ -316,7 +324,7 @@ DAYS.forEach(d => d.stops.forEach(s => s.ll = LL[s.name]));
 // 美食：ll 为示意地图上的位置（相邻的点略微错开）
 const FOODS = [
   { day: 1, dish: "沙爹", place: "老巴刹沙爹街", en: "Lau Pa Sat Satay Street", when: "晚上 19:00 后", price: "约 S$10 起", ll: [1.2798,103.8516],
-    note: "文达街傍晚封路摆摊，炭烤鸡肉、羊肉、虾串蘸花生酱。看完水舞秀过来吃宵夜正好。" },
+    note: "文达街傍晚封路摆摊，炭烤鸡肉、羊肉、虾串蘸花生酱。晚饭已经在金沙吃了，这里当宵夜：看完灯光秀坐滨海市区线 2 站到直落亚逸。" },
   { day: 1, dish: "新加坡司令", place: "莱佛士酒店 Long Bar", en: "Long Bar Raffles Hotel", when: "下午或晚上", price: "约 S$40", ll: [1.2949,103.8545],
     note: "这款鸡尾酒的诞生地，花生壳可以直接扔在地上。离政府大厦地铁站步行约 5 分钟，时间紧可以跳过。" },
   { day: 2, dish: "本地小吃合集", place: "怡丰城大食代", en: "Food Republic VivoCity", when: "晚餐", price: "约 S$8–15", ll: [1.2640,103.8248],
@@ -362,6 +370,113 @@ const BUSVIA = {
 };
 const gmap = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + " Singapore")}`;
 
+// 景点图片：来自维基共享资源，自由版权，出处见页脚
+const IMG = {
+ "新加坡国立大学": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/University_Town_Skyline_from_Northwest_Kent_Ridge_Campus%2C_National_University_of_Singapore%2C_February_2020.jpg/500px-University_Town_Skyline_from_Northwest_Kent_Ridge_Campus%2C_National_University_of_Singapore%2C_February_2020.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:University_Town_Skyline_from_Northwest_Kent_Ridge_Campus,_National_University_of_Singapore,_February_2020.jpg",
+  "by": "Joshua Rommel Hayag Vargas",
+  "lic": "CC BY-SA 4.0"
+ },
+ "鱼尾狮公园": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Singapore_Merlion_BCT.jpg/500px-Singapore_Merlion_BCT.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Singapore_Merlion_BCT.jpg",
+  "by": "Bjørn Christian Tørrissen",
+  "lic": "CC BY-SA 3.0"
+ },
+ "滨海湾花园冷室": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/20190819_Cloud_Fountain-1.jpg/500px-20190819_Cloud_Fountain-1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:20190819_Cloud_Fountain-1.jpg",
+  "by": "Balon Greyjoy",
+  "lic": "CC0"
+ },
+ "金沙空中观景台": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Marina_Bay_Sands_%28I%29.jpg/500px-Marina_Bay_Sands_%28I%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Marina_Bay_Sands_(I).jpg",
+  "by": "作者见原页",
+  "lic": "CC BY 4.0"
+ },
+ "金沙购物中心晚餐": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Marina_Bay_Sands_shops_entrance_evening.jpg/500px-Marina_Bay_Sands_shops_entrance_evening.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Marina_Bay_Sands_shops_entrance_evening.jpg",
+  "by": "Orderinchaos",
+  "lic": "CC BY-SA 4.0"
+ },
+ "幻彩生辉水舞秀": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Marina_Bay_Singapore-3499.jpg/500px-Marina_Bay_Singapore-3499.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Marina_Bay_Singapore-3499.jpg",
+  "by": "Bijay Chaurasia",
+  "lic": "CC BY-SA 4.0"
+ },
+ "超级树灯光秀": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Supertree_Grove%2C_Gardens_by_the_Bay%2C_Singapore_-_20120712-02.jpg/500px-Supertree_Grove%2C_Gardens_by_the_Bay%2C_Singapore_-_20120712-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Supertree_Grove,_Gardens_by_the_Bay,_Singapore_-_20120712-02.jpg",
+  "by": "Shiny Things.",
+  "lic": "CC BY 2.0"
+ },
+ "港湾站进岛": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Purple_Sentosa_Express_monorail%2C_Singapore_%28cropped%29.jpg/500px-Purple_Sentosa_Express_monorail%2C_Singapore_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Purple_Sentosa_Express_monorail,_Singapore_(cropped).jpg",
+  "by": "Sharon Hahn Darlin",
+  "lic": "CC BY 2.0"
+ },
+ "新加坡环球影城": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Universal_Studios_Singapore_Gate.jpg/500px-Universal_Studios_Singapore_Gate.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Universal_Studios_Singapore_Gate.jpg",
+  "by": "ashleyt",
+  "lic": "CC BY-SA 2.0"
+ },
+ "新加坡海洋馆": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/SEA_aquarium_Singapore.jpg/500px-SEA_aquarium_Singapore.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:SEA_aquarium_Singapore.jpg",
+  "by": "ProjectManhattan",
+  "lic": "CC BY-SA 3.0"
+ },
+ "西乐索海滩": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/2016-04-04_Siloso_Beach.jpg/500px-2016-04-04_Siloso_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:2016-04-04_Siloso_Beach.jpg",
+  "by": "Maksym Kozlenko",
+  "lic": "CC BY-SA 4.0"
+ },
+ "怡丰城晚餐": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/VivoCity_Singapore_July_2026.jpg/500px-VivoCity_Singapore_July_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:VivoCity_Singapore_July_2026.jpg",
+  "by": "TenthAvenueFreezeOut",
+  "lic": "CC BY-SA 4.0"
+ },
+ "牛车水": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/BTRTM_as_seen_from_Maxwell_MRT_entrance_%282025%29_-_img_05.jpg/500px-BTRTM_as_seen_from_Maxwell_MRT_entrance_%282025%29_-_img_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:BTRTM_as_seen_from_Maxwell_MRT_entrance_(2025)_-_img_05.jpg",
+  "by": "Chainwit.",
+  "lic": "CC BY 4.0"
+ },
+ "甘榜格南": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Masjid_Sultan%2C_Singapore_%282023_June%29_-_img_07.jpg/500px-Masjid_Sultan%2C_Singapore_%282023_June%29_-_img_07.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Masjid_Sultan,_Singapore_(2023_June)_-_img_07.jpg",
+  "by": "Chainwit.",
+  "lic": "CC BY-SA 4.0"
+ },
+ "小印度": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Little_India_%284048444495%29.jpg/500px-Little_India_%284048444495%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Little_India_(4048444495).jpg",
+  "by": "KimonBerlin",
+  "lic": "CC BY-SA 2.0"
+ },
+ "植物园和国家胡姬园": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Entrance_National_Orchid_Garden_Singapore_Feb23_D72_25450.jpg/500px-Entrance_National_Orchid_Garden_Singapore_Feb23_D72_25450.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Entrance_National_Orchid_Garden_Singapore_Feb23_D72_25450.jpg",
+  "by": "作者见原页",
+  "lic": "CC BY-SA 4.0"
+ },
+ "星耀樟宜": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Jewel_Changi_Airport_13-11-2023%281%29.jpg/500px-Jewel_Changi_Airport_13-11-2023%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Jewel_Changi_Airport_13-11-2023(1).jpg",
+  "by": "LN9267",
+  "lic": "CC BY-SA 4.0"
+ }
+};
+const photo = n => IMG[n] ? `<img class="ph" loading="lazy" src="${IMG[n].src}" alt="${n}" onerror="this.remove()">` : "";
+addEventListener("DOMContentLoaded", () => { document.getElementById("creditlist").innerHTML = "图片来自维基共享资源，按各自的自由版权协议使用，有裁剪。" + Object.keys(IMG).map(n => `${n}：<a href="${IMG[n].page}">${IMG[n].by}，${IMG[n].lic}</a>`).join("；") + "。"; });
 const lineOf = c => c.replace(/[0-9]/g, "").toLowerCase().replace("ce", "cc").replace("cg", "ew");
 const mrt = m => `<span class="mrt">${m[0].map(c => `<span class="code ${lineOf(c)}">${c === "SE" ? "捷运" : c}</span>`).join("")}<span>${m[1]}</span></span>`;
 const feePill = f => f === 0 ? `<span class="pill">免费</span>` : `<span class="pill pay">${f}</span>`;
@@ -382,7 +497,7 @@ document.getElementById("timeline").innerHTML = DAYS.map(d => {
       <li class="stop${s.alt ? " alt" : ""}">
         <span class="t">${s.t}</span><span class="rail"><i>${s.alt ? "备" : main.indexOf(s) + 1}</i></span>
         <div class="body">
-          <span class="name">${s.name}</span><span class="en">${s.en}</span>
+          ${photo(s.name)}<span class="name">${s.name}</span><span class="en">${s.en}</span>
           <div class="meta">${mrt(s.m)}<span class="dur">${s.dur}</span>${feePill(s.fee)}<a class="maplink" href="${gmap(s.en)}">地图</a></div>
           <p>${s.note}</p>
         </div>
@@ -406,6 +521,7 @@ const FILTERS = [
 const list = document.getElementById("itemlist");
 list.innerHTML = ALL.map((s, i) => `
   <article class="item" data-i="${i}">
+    ${photo(s.name)}
     <div class="top"><span class="name">${s.name}</span><span class="dayn">DAY ${s.day}${s.alt ? " 备选" : ""}</span></div>
     <div class="meta"><span class="pill">${s.type}</span>${feePill(s.fee)}<span class="dur">${s.dur}</span></div>
     <div class="meta">${mrt(s.m)}</div>
