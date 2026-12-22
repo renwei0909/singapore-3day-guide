@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新加坡三天攻略</title>
+<meta name="claude:search" content="新加坡三天自由行攻略网页。页面分成路线、项目清单、美食、公交、提示五个分页，路线页一次看一天，带一张可切换当天和三天总览的地图，按天列出游玩路线的时间表、每一站的地铁站和线路、站与站之间坐地铁或公交怎么走，并附一份可按免费、需购票、演出、美食筛选的项目清单、顺路的美食推荐和实用提示。版式是绿色与胡姬花紫红色的旅行手册，也可以叫行程单、旅游路线、Singapore 3-day itinerary。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+/* 布局思路：单栏手册。顶部三天概览 → 每天一条竖向时间线（站点之间写明怎么走）→ 项目清单 → 提示 */
+:root{
+  --bg:#f3f6f4;
+  --surface:#ffffff;
+  --ink:#12261f;
+  --muted:#5a6d65;
+  --line:#d5dfda;
+  --green:#0c6a55;
+  --orchid:#b0206c;
+  --orchid-soft:#f7e3ee;
+  --green-soft:#e0efe9;
+  --amber:#a86200;--water:#cfe3ea;--land:#f8fbf7;
+  --font-display:"Noto Serif SC","Songti SC","SimSun",serif;
+  --font-body:"PingFang SC","Microsoft YaHei","Noto Sans SC","Helvetica Neue",Arial,sans-serif;
+  /* 新加坡地铁线路官方色 */
+  --ns:#d42e12;--ew:#009645;--ne:#9900aa;--cc:#fa9e0d;--dt:#005ec4;--te:#9d5b25;--se:#768578;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0e1815;--surface:#16231f;--ink:#e6efeb;--muted:#9cb0a8;--line:#2a3b35;
+    --green:#5fc9ad;--orchid:#f07ab5;--orchid-soft:#3a1c2c;--green-soft:#1b332c;--amber:#f0b45a;--water:#0f2530;--land:#1d2d27;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1815;--surface:#16231f;--ink:#e6efeb;--muted:#9cb0a8;--line:#2a3b35;
+  --green:#5fc9ad;--orchid:#f07ab5;--orchid-soft:#3a1c2c;--green-soft:#1b332c;--amber:#f0b45a;--water:#0f2530;--land:#1d2d27;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+a{color:var(--green)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--orchid);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;line-height:1.3}
+
+[hidden]{display:none!important}
+header{padding:32px 0 16px}
+.kicker{color:var(--orchid);font-size:14px;font-weight:600;letter-spacing:.08em}
+h1{font-size:clamp(32px,6vw,48px);font-weight:900;margin-top:6px}
+.lede{color:var(--muted);max-width:34em;margin:12px 0 0}
+nav{position:sticky;top:0;z-index:1100;display:flex;gap:8px;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
+nav a{flex:none;white-space:nowrap;text-decoration:none;font-size:14px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink)}
+nav a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav a:hover{border-color:var(--green);color:var(--green)}
+
+section{padding:36px 0 8px}
+section,.day{scroll-margin-top:60px}
+h2{font-size:26px;font-weight:900;display:flex;align-items:baseline;gap:12px}
+h2 small{font-family:var(--font-body);font-size:14px;font-weight:400;color:var(--muted)}
+.sec-note{color:var(--muted);font-size:14px;margin:6px 0 0}
+
+/* 三天概览 */
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+#map{padding-top:16px}
+#route{padding-top:20px}
+.daycard{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--green);border-radius:6px;padding:14px 16px;text-decoration:none;color:var(--ink)}
+.daycard:hover{border-color:var(--green)}
+.daycard[aria-current="true"]{background:var(--green-soft);border-color:var(--green)}
+.daycard b{font-family:var(--font-display);font-size:19px}
+.daycard .n{color:var(--orchid);font-size:13px;font-weight:600;letter-spacing:.06em}
+.daycard span{font-size:13px;color:var(--muted)}
+.daycard .fee{font-variant-numeric:tabular-nums;color:var(--ink)}
+
+/* 路线时间线 */
+.day{margin-top:16px}
+.day h3{font-size:21px;font-weight:900;display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+.day h3 .n{color:var(--orchid);font-family:var(--font-body);font-size:13px;font-weight:600;letter-spacing:.06em}
+.day h3 small{font-family:var(--font-body);font-size:14px;font-weight:400;color:var(--muted)}
+ol.tl{list-style:none;margin:0;padding:0}
+.stop,.hop,.homerow{display:grid;grid-template-columns:58px 24px 1fr;column-gap:12px}
+.stop .t{font-variant-numeric:tabular-nums;font-weight:600;padding-top:16px;text-align:right}
+.stop .rail,.hop .rail,.homerow .rail{position:relative}
+.stop .rail::before,.homerow .rail::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:2px;background:var(--line)}
+.stop .rail i{position:absolute;left:0;top:15px;width:24px;height:24px;border-radius:50%;background:var(--dc,var(--green));color:var(--bg);font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.stop.alt .rail i{background:var(--surface);color:var(--muted);border:2px dashed var(--muted);font-size:11px}
+.stop .body{padding:14px 0 14px;min-width:0}
+.stop .name{font-weight:600;font-size:17px}
+.stop .en{color:var(--muted);font-size:13px;margin-left:6px}
+.stop p{margin:4px 0 0;font-size:14.5px;color:var(--muted);max-width:38em}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;font-size:13px}
+.hop{font-size:13px;color:var(--muted)}
+.hop .rail::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:2px;background:repeating-linear-gradient(var(--line) 0 4px,transparent 4px 8px)}
+.hop .txt{padding:2px 0}
+.homerow .t{font-size:13px;font-weight:600;color:var(--muted);text-align:right;padding-top:17px}
+.homerow .rail::after{content:"";position:absolute;left:6px;top:20px;width:12px;height:12px;border-radius:2px;background:var(--ink)}
+.homebox{margin:8px 0;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;gap:6px;font-size:14px;min-width:0}
+.homebox>div{display:flex;align-items:baseline}
+.tag{flex:none;display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:1px 7px;border-radius:4px;background:var(--line);color:var(--ink);margin-right:8px;white-space:nowrap}
+.tag.bus{background:var(--green-soft);color:var(--green)}
+.tomap{margin-left:auto;font-family:var(--font-body);font-size:13px;font-weight:400}
+.dayfood{margin:10px 0 0;padding:10px 14px;background:var(--orchid-soft);border-radius:6px;font-size:14px}
+.dayfood b{color:var(--orchid);margin-right:10px}
+.dayfood a{color:var(--ink);font-weight:600}
+
+.mrt{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.code{display:inline-block;font-size:11px;font-weight:700;line-height:1;padding:4px 6px;border-radius:4px;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.code.ns{background:var(--ns)}.code.ew{background:var(--ew)}.code.ne{background:var(--ne)}
+.code.cc{background:var(--cc);color:#231a00}.code.dt{background:var(--dt)}.code.te{background:var(--te)}.code.se{background:var(--se)}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--green-soft);color:var(--green);font-weight:600;white-space:nowrap}
+.pill.pay{background:var(--orchid-soft);color:var(--orchid)}
+.dur{color:var(--muted);white-space:nowrap}
+
+/* 项目清单 */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 14px}
+.filters button{font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.filters button:hover{border-color:var(--green)}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.items{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.item[hidden]{display:none}
+.item .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.item .name{font-weight:600}
+.item .dayn{font-size:12px;color:var(--orchid);font-weight:600;white-space:nowrap}
+.item p{margin:0;font-size:14px;color:var(--muted)}
+.count{font-size:13px;color:var(--muted);margin:0 0 10px}
+
+/* 地图 */
+.mapbox{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--water)}
+#mapsvg{display:block;width:100%;height:auto}
+@media (max-width:640px){.mapbox:has(#mapsvg){overflow-x:auto}#mapsvg{width:680px;max-width:none}}
+.mp-land{fill:var(--land);stroke:var(--line);stroke-width:1}
+.mp-water{fill:var(--water)}
+.mp-river{fill:none;stroke:var(--water);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.mp-route{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;opacity:.65}
+.mk-n{fill:var(--bg);font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.mk-f{fill:var(--orchid);font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.mk-l{fill:var(--ink);font-size:14px;font-weight:600;paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round}
+.mk-s{fill:var(--muted);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:700;color:var(--bg);flex:none}
+.legend i.f{border-radius:3px;background:var(--surface);border:2px solid var(--orchid);color:var(--orchid)}
+.hop.home .txt{color:var(--ink);padding:10px 0}
+.hop.home b{color:var(--orchid);margin-right:6px}
+#lmap{height:520px}
+.pin{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.pin.sq{border-radius:4px;background:#fff;color:#b0206c;border-color:#b0206c}
+.leaflet-popup-content{font-family:var(--font-body);font-size:13px;line-height:1.6}
+.busb{color:var(--green);font-weight:600;margin-right:6px}
+.hop.home b.busb{color:var(--green)}
+.maplink{font-size:13px;white-space:nowrap}
+.item .where{font-size:14px}
+
+/* 提示 */
+.tips{display:grid;grid-template-columns:repeat(2,1fr);gap:0 28px;margin-top:14px}
+.tips div{padding:14px 0;border-top:1px solid var(--line)}
+.tips b{display:block;font-family:var(--font-display);font-size:16px}
+.tips p{margin:4px 0 0;font-size:14.5px;color:var(--muted)}
+footer{margin-top:36px;padding:20px 0 48px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+
+@media (max-width:640px){
+  .items,.tips{grid-template-columns:1fr}
+  .days{gap:6px}.daycard{padding:10px}.daycard b{font-size:15px}.daycard span:not(.n){display:none}
+  .stop,.hop,.homerow{grid-template-columns:40px 24px 1fr;column-gap:8px}
+  .stop .en{display:block;margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">SINGAPORE · 3 天 2 晚</div>
+  <h1>新加坡三天攻略</h1>
+  <p class="lede">每天只玩一片区域，全程地铁加步行。上午排室外，下午排有冷气的室内，避开午后的热和阵雨。</p>
+</header>
+<nav aria-label="页面导航">
+<a href="#route">路线</a>
+<a href="#items">项目清单</a>
+<a href="#food">美食</a>
+<a href="#bus">公交</a>
+<a href="#tips">提示</a>
+</nav>
+
+<div class="days" id="days"></div>
+
+<section id="map">
+  <div class="filters" id="mapviews" role="group" aria-label="切换地图"></div>
+  <div class="mapbox"><div id="lmap"></div></div>
+  <ol class="legend" id="maplegend"></ol>
+  <p class="sec-note">真实地图，可以拖动和缩放，点标记看说明。彩色连线只表示游玩顺序，不是实际走的路。坐标是凭资料估的，可能有一两百米误差，导航请点路线和美食里的「地图」链接。住处只画了大致范围。</p>
+</section>
+
+<section id="route">
+  <h2>时间表 <small>站点之间写明怎么走</small></h2>
+  <p class="sec-note">彩色编号是地铁站代码，颜色对应线路：
+    <span class="code ns">NS</span> 南北线
+    <span class="code ew">EW</span> 东西线
+    <span class="code ne">NE</span> 东北线
+    <span class="code cc">CC</span> 环线
+    <span class="code dt">DT</span> 滨海市区线
+    <span class="code te">TE</span> 汤申—东海岸线
+  </p>
+  <div id="timeline"></div>
+</section>
+
+<section id="bus">
+  <h2>公交路线 <small>用得上的几条线</small></h2>
+  <p class="sec-note">刷卡方式和地铁一样，上车和下车都要刷。具体站点和班次请在出发前用 Google 地图或 SimplyGo 查，节庆期间滨海湾一带常临时改道。</p>
+  <div class="tips">
+    <div><b>95 路</b><p>荷兰村 ↔ 波那维斯达 ↔ NUS 肯特岗校区。Day 1 早上去 NUS 坐这条。</p></div>
+    <div><b>106 路</b><p>荷兰路 ↔ 乌节路 ↔ 滨海湾金沙。Day 1 晚上从金沙回住处不用换乘。</p></div>
+    <div><b>61 路</b><p>荷兰村 ↔ 港湾（怡丰城）↔ 牛车水 ↔ 克拉码头 ↔ 武吉士。Day 2、Day 3 都用得上。</p></div>
+    <div><b>7 路、77 路</b><p>荷兰路 ↔ 植物园东陵门 ↔ 乌节路，7 路继续开到武吉士。去植物园和乌节路购物可以坐。</p></div>
+    <div><b>123 路</b><p>乌节路 → 圣淘沙名胜世界、海滩站。回程不停名胜世界，要在海滩站上车。</p></div>
+    <div><b>RWS8 路</b><p>港湾（怡丰城）↔ 名胜世界，去环球影城和海洋馆。上岛收费，出岛免费。</p></div>
+    <div><b>400 路</b><p>滨海林荫道 → 滨海湾花园。</p></div>
+    <div><b>NUS 校内巴士</b><p>免费。D2 线从肯特岗地铁站 A 出口到大学城，5 站。晚上班次少。</p></div>
+    <div><b>97、133、502、518 路</b><p>其他在滨海湾金沙停靠的线路。</p></div>
+  </div>
+</section>
+
+<section id="items">
+  <h2>项目清单 <small>全部站点，可以筛选</small></h2>
+  <div class="filters" id="filters" role="group" aria-label="筛选项目"></div>
+  <p class="count" id="count"></p>
+  <div class="items" id="itemlist"></div>
+</section>
+
+<section id="food">
+  <h2>美食推荐 <small>都在路线附近，顺路就能吃</small></h2>
+  <div class="items" id="foodlist" style="margin-top:18px"></div>
+</section>
+
+<section id="tips">
+  <h2>实用提示</h2>
+  <div class="tips">
+    <div><b>天气</b><p>全年 25–32°C。11 月到次年 1 月是雨季，午后常有阵雨，随身带折叠伞。室内冷气很足，带一件薄外套。</p></div>
+    <div><b>交通</b><p>地铁覆盖本页所有站点。带闪付功能的 Visa、万事达或银联卡可以直接刷卡进出站，不用另买交通卡。</p></div>
+    <div><b>入境</b><p>中国普通护照免签停留 30 天。抵达前 3 天内在网上填 SG Arrival Card，免费。</p></div>
+    <div><b>门票</b><p>环球影城、海洋馆、滨海湾花园冷室建议提前在网上买，通常比现场便宜，也不用排队。</p></div>
+    <div><b>吃饭</b><p>熟食中心一餐约 S$5–10，用纸巾包占座是本地习惯。餐厅账单一般另加 10% 服务费和消费税。</p></div>
+    <div><b>规矩</b><p>地铁内不能吃喝，口香糖不能带入境，电子烟违法。进寺庙和回教堂要遮住肩膀和膝盖。</p></div>
+    <div><b>电源</b><p>英标三孔方脚插座，电压 230V，需要带转换头。</p></div>
+    <div><b>机场</b><p>星耀樟宜和 1 号航站楼连在一起，去 2、3 号航站楼走连桥约 10 分钟。当晚要飞的话，那里有提前值机柜台和行李寄存，只支持部分航空公司，出发前查一下。</p></div>
+  </div>
+</section>
+
+<footer>票价为大致参考价（新加坡元），演出场次和开放时间会调整，出发前请在各景点官网确认。</footer>
+</div>
+
+<script>
+// m: 地铁站 [代码...]，站名；via: 从上一站过来的方式；type: 景点 / 美食 / 演出 / 乐园；fee: 0 表示免费
+const DAYS = [
+  { n: 1, title: "NUS 和滨海湾", sub: "上午逛校园，下午到晚上看地标和夜景", fee: "门票约 S$85", stops: [
+    { far: true, t: "09:00", name: "新加坡国立大学", en: "NUS University Town", m: [["CC24"], "肯特岗"], dur: "2.5 小时", fee: 0, type: "景点",
+      note: "肯特岗站 A 出口坐校内免费巴士 D2 线，5 站到大学城。看大草坪和教育资源中心，再去李光前自然历史博物馆看恐龙化石（要买票，一般周一闭馆）或免费的 NUS 博物馆。" },
+    { far: true, via: "校内步行，或坐免费校内巴士", t: "11:30", name: "NUS 食堂午餐", en: "NUS University Town food court", m: [["CC24"], "肯特岗"], dur: "1 小时", fee: "约 S$4–6", type: "美食",
+      note: "大学城的美食广场或文学院的 The Deck，比外面便宜。饭点学生多，11:30 前到好找座位。" },
+    { via: "校内巴士回肯特岗站，环线 2 站到波那维斯达，换东西线到莱佛士坊，约 40 分钟", t: "13:10", name: "鱼尾狮公园", en: "Merlion Park", m: [["EW14","NS26"], "莱佛士坊"], dur: "30 分钟", fee: 0, type: "景点",
+      note: "中午太阳大，拍完鱼尾狮和对岸金沙酒店就走。想看老建筑可以顺路看一眼浮尔顿酒店。" },
+    { via: "沿海湾步行约 25 分钟；怕晒就坐地铁，莱佛士坊 1 站到滨海湾站，换环线 1 站到海湾舫", t: "14:00", name: "滨海湾花园冷室", en: "Cloud Forest + Flower Dome", m: [["CE1","DT16"], "海湾舫"], dur: "3 小时", fee: "约 S$50", type: "景点",
+      note: "云雾林和花穹都有空调，正好躲过最热的时段。户外花园和超级树树下免费。" },
+    { via: "步行 10 分钟，走连桥穿过酒店", t: "18:00", name: "金沙空中观景台", en: "SkyPark Observation Deck", m: [["CE1","DT16"], "海湾舫"], dur: "1 小时", fee: "约 S$35 起", type: "景点",
+      note: "日落大约在 19:00，提前一小时上去占位置。不想花钱可以改逛楼下购物中心。" },
+    { via: "步行 10 分钟回花园", t: "19:45", name: "超级树灯光秀", en: "Garden Rhapsody", m: [["TE22"], "滨海湾花园"], dur: "15 分钟", fee: 0, type: "演出",
+      note: "每晚一般 19:45、20:45 两场。躺在树下的地面上看效果最好。" },
+    { via: "步行 15 分钟到金沙前的活动广场", t: "21:00", name: "幻彩生辉水舞秀", en: "Spectra", m: [["CE1","DT16"], "海湾舫"], dur: "15 分钟", fee: 0, type: "演出",
+      note: "每晚一般 20:00、21:00 两场，周末加场。看完直接坐地铁回酒店。" }
+  ]},
+  { n: 2, title: "圣淘沙", sub: "先环球影城，再海洋馆", fee: "门票约 S$160", stops: [
+    { t: "09:00", name: "港湾站进岛", en: "Sentosa Express", m: [["NE1","CC29"], "港湾"], dur: "20 分钟", fee: "约 S$4", type: "景点",
+      note: "在怡丰城 3 楼坐圣淘沙捷运，进岛收费，岛内和出岛免费。也可以走跨海步道。" },
+    { via: "捷运 1 站到名胜世界站", t: "09:30", name: "新加坡环球影城", en: "Universal Studios Singapore", m: [["SE"], "名胜世界站"], dur: "约 5 小时", fee: "约 S$80 起", type: "乐园",
+      note: "开园前到，先排变形金刚和双轨过山车，午饭在园里吃。只有五个小时，想多玩几个项目就买快速通行证。14:45 前出园，给海洋馆留够时间。" },
+    { via: "步行 5 分钟，都在名胜世界里", t: "15:00", name: "新加坡海洋馆", en: "Singapore Oceanarium", m: [["SE"], "名胜世界站"], dur: "约 2.5 小时", fee: "约 S$55 起", type: "乐园",
+      note: "原来的 S.E.A. 海洋馆，2025 年扩建后改名。各平台写的闭馆时间不一致（17:00 到 19:00 都有，还有写 16:00 停止入场的），订票时一定确认当天时间。如果 17:00 闭馆，就 14:00 离开环球影城。" },
+    { via: "捷运 2 站到海滩站，再步行或坐岛内接驳车", t: "17:45", name: "西乐索海滩", en: "Siloso Beach", m: [["SE"], "海滩站"], dur: "1.5 小时", fee: 0, type: "景点",
+      note: "沙滩边有酒吧和餐厅，可以休息到日落。想安静一点去巴拉湾海滩。" },
+    { via: "步行 5 分钟", t: "19:40", name: "时光之翼", en: "Wings of Time", m: [["SE"], "海滩站"], dur: "20 分钟", fee: "约 S$19 起", type: "演出",
+      note: "海上水幕、激光加烟花。一般 19:40、20:40 两场，提前订票并选好场次。" },
+    { via: "捷运回怡丰城，出岛免费", t: "20:30", name: "怡丰城晚餐", en: "VivoCity", m: [["NE1","CC29"], "港湾"], dur: "1 小时", fee: "约 S$15–30", type: "美食",
+      note: "商场里餐厅和美食广场都有，吃完直接坐地铁回去。" }
+  ]},
+  { n: 3, title: "多元文化街区", sub: "三个街区和植物园，晚上逛机场", fee: "门票约 S$15", stops: [
+    { t: "08:30", name: "牛车水", en: "Chinatown", m: [["NE4","DT19"], "牛车水"], dur: "2 小时", fee: 0, type: "景点",
+      note: "先吃咖椰吐司配南洋咖啡，再看佛牙寺和马里安曼兴都庙。佛牙寺就在麦士威站旁边。" },
+    { via: "滨海市区线 5 站到武吉士", t: "11:00", name: "甘榜格南", en: "Kampong Glam", m: [["EW12","DT14"], "武吉士"], dur: "2.5 小时", fee: 0, type: "景点",
+      note: "苏丹回教堂的金色圆顶，哈芝巷的彩色小店和涂鸦。午餐在这里吃马来菜或中东菜。" },
+    { via: "滨海市区线 2 站到小印度", t: "14:00", name: "小印度", en: "Little India", m: [["NE7","DT12"], "小印度"], dur: "1.5 小时", fee: 0, type: "景点",
+      note: "维拉玛卡里雅曼庙、彩色的陈东龄故居，竹脚中心可以喝一杯拉茶。" },
+    { via: "滨海市区线 3 站到植物园", t: "16:00", name: "植物园和国家胡姬园", en: "Botanic Gardens", m: [["CC19","DT9"], "植物园"], dur: "1.5 小时", fee: "胡姬园约 S$15", type: "景点",
+      note: "新加坡唯一的世界文化遗产，园区免费。胡姬园里能看到国花卓锦万代兰。17:30 左右离开，去机场路上要一个多小时。" },
+    { far: true, via: "植物园站坐滨海市区线到博览站，换乘 1 站到樟宜机场，约 65 分钟；打车约 30 分钟", t: "19:00", name: "星耀樟宜", en: "Jewel Changi Airport", m: [["CG2"], "樟宜机场"], dur: "2–3 小时", fee: 0, type: "景点",
+      note: "机场 1 号航站楼旁的商场，中间是 40 米高的室内瀑布雨漩涡，晚上有灯光秀。晚饭在这里吃，商店多数开到 22:00。顶层的天悬乐园另外收费。" }
+  ]}
+];
+
+const LL = {
+  "新加坡国立大学":[1.3050,103.7735],"NUS 食堂午餐":[1.3038,103.7742],"鱼尾狮公园":[1.2868,103.8545],"市政区老建筑":[1.2903,103.8517],"老巴刹午餐":[1.2807,103.8504],
+  "滨海湾花园冷室":[1.2842,103.8655],"金沙空中观景台":[1.2838,103.8610],"超级树灯光秀":[1.2818,103.8638],
+  "幻彩生辉水舞秀":[1.2850,103.8599],"港湾站进岛":[1.2640,103.8212],"新加坡环球影城":[1.2540,103.8238],
+  "新加坡海洋馆":[1.2583,103.8205],"西乐索海滩":[1.2545,103.8125],"时光之翼":[1.2513,103.8178],
+  "怡丰城晚餐":[1.2652,103.8235],"牛车水":[1.2815,103.8442],"甘榜格南":[1.3022,103.8590],
+  "小印度":[1.3078,103.8525],"植物园和国家胡姬园":[1.3120,103.8146],"克拉码头":[1.2906,103.8465],
+  "星耀樟宜":[1.3602,103.9898]
+};
+DAYS.forEach(d => d.stops.forEach(s => s.ll = LL[s.name]));
+
+// 美食：ll 为示意地图上的位置（相邻的点略微错开）
+const FOODS = [
+  { day: 1, dish: "沙爹", place: "老巴刹沙爹街", en: "Lau Pa Sat Satay Street", when: "晚上 19:00 后", price: "约 S$10 起", ll: [1.2798,103.8516],
+    note: "文达街傍晚封路摆摊，炭烤鸡肉、羊肉、虾串蘸花生酱。看完水舞秀过来吃宵夜正好。" },
+  { day: 1, dish: "新加坡司令", place: "莱佛士酒店 Long Bar", en: "Long Bar Raffles Hotel", when: "下午或晚上", price: "约 S$40", ll: [1.2949,103.8545],
+    note: "这款鸡尾酒的诞生地，花生壳可以直接扔在地上。离政府大厦地铁站步行约 5 分钟，时间紧可以跳过。" },
+  { day: 2, dish: "本地小吃合集", place: "怡丰城大食代", en: "Food Republic VivoCity", when: "晚餐", price: "约 S$8–15", ll: [1.2640,103.8248],
+    note: "一个美食广场能吃到福建虾面、酿豆腐、海南鸡饭，有冷气，玩了一天不用再找店。" },
+  { day: 3, dish: "咖椰吐司", place: "亚坤 远东广场店", en: "Ya Kun Kaya Toast Far East Square", when: "早餐", price: "约 S$6", ll: [1.2832,103.8483],
+    note: "炭烤吐司夹咖椰酱和牛油，配半熟蛋和南洋咖啡。蛋里加酱油和胡椒粉，拿吐司蘸着吃。" },
+  { day: 3, dish: "海南鸡饭", place: "麦士威熟食中心 天天海南鸡饭", en: "Tian Tian Hainanese Chicken Rice Maxwell", when: "上午 11 点前", price: "约 S$6–8", ll: [1.2795,103.8455],
+    note: "就在佛牙寺对面。午饭时间队很长，早点去。同一个熟食中心里还有老伴豆花和真真粥品。" },
+  { day: 3, dish: "印度煎饼 Murtabak", place: "Zam Zam", en: "Singapore Zam Zam Restaurant", when: "午餐", price: "约 S$8–12", ll: [1.3040,103.8570],
+    note: "苏丹回教堂对面的百年老店。煎饼里包羊肉或鸡肉，蘸咖喱汁吃，再点一杯拉茶。" },
+  { day: 3, dish: "叻沙", place: "结霜桥叻沙", en: "Sungei Road Laksa", when: "下午加餐", price: "约 S$4–5", ll: [1.3067,103.8578],
+    note: "炭火煮的椰浆汤底，粗米粉剪短了用汤匙吃。分量小，卖完就收摊。" },
+  { day: 3, dish: "印度煎饼和黄姜饭", place: "竹脚中心", en: "Tekka Centre", when: "下午", price: "约 S$4–8", ll: [1.3062,103.8505],
+    note: "小印度地铁站旁的熟食中心，印度煎饼、黄姜饭、拉茶都便宜。" },
+  { day: 3, dish: "肉骨茶", far: true, place: "松发肉骨茶 星耀樟宜店", en: "Song Fa Bak Kut Teh Jewel Changi Airport", when: "晚餐", price: "约 S$12–18", ll: [1.3588,103.9885],
+    note: "胡椒味的清汤排骨，汤可以免费加，配油条和咸菜。去之前确认这家门店还在营业。" },
+  { day: 3, dish: "辣椒螃蟹", far: true, place: "珍宝海鲜 星耀樟宜店", en: "Jumbo Seafood Jewel Changi Airport", when: "晚餐", price: "两人约 S$120–160", ll: [1.3616,103.9885],
+    note: "螃蟹按重量算钱，点之前问清价格。炸馒头蘸酱汁是精华。要提前订位，并确认这家门店还在营业。" }
+];
+// 住处：荷兰村一带（大致位置），最近地铁站按荷兰村 CC21 估算
+const HOME = { ll: [1.3120,103.7930], trips: {
+  1: ["8:30 出门。荷兰村 <span class=\"code cc\">CC21</span> 坐环线 3 站到肯特岗 <span class=\"code cc\">CC24</span>，约 10 分钟，出站换校内免费巴士。",
+      "海湾舫 <span class=\"code dt\">DT16</span> 坐滨海市区线到植物园，换环线 2 站回荷兰村，约 40 分钟。"],
+  2: ["8:30 出门。荷兰村 <span class=\"code cc\">CC21</span> 坐环线直达港湾 <span class=\"code cc\">CC29</span>，不用换乘，约 25 分钟。",
+      "港湾坐环线直达荷兰村，约 25 分钟。"],
+  3: ["7:50 出门。荷兰村 <span class=\"code cc\">CC21</span> 坐 2 站到植物园，换滨海市区线到牛车水 <span class=\"code dt\">DT19</span>，约 35 分钟。",
+      "樟宜机场坐 2 站到丹那美拉，换东西线到波那维斯达，再换环线 1 站回荷兰村，约 70 分钟。末班车大约在 23:00 前后，赶不上就打车，约 30 分钟。"]
+}};
+// 公交方案（住处按荷兰村一带估算）
+HOME.bus = {
+  1: ["荷兰村坐 95 路直接进 NUS 校园，不用换乘，约 15 分钟。",
+      "金沙酒店门口坐 106 路直达荷兰路，不用换乘，约 45 分钟。"],
+  2: ["荷兰村坐 61 路到港湾（怡丰城），约 30 分钟，再换圣淘沙捷运或 RWS8 路进岛。",
+      "怡丰城坐 61 路直达荷兰村，约 30 分钟。"],
+  3: ["荷兰村坐 61 路直达牛车水，不用换乘，约 45 分钟。",
+      "机场到荷兰村没有直达公交，建议坐地铁或打车。"]
+};
+const BUSVIA = {
+  "新加坡环球影城": "也可以在怡丰城坐 RWS8 路直达名胜世界，上岛收费，出岛免费。",
+  "西乐索海滩": "岛内巴士 A、B 线和海滩接驳车都免费。",
+  "甘榜格南": "牛车水坐 61 路，经克拉码头到武吉士一带下车。",
+  "植物园和国家胡姬园": "可以查 67 或 170 路，沿武吉知马路到植物园地铁站一侧的入口。这一段我没能核实，上车前请用导航确认。"
+};
+const gmap = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + " Singapore")}`;
+
+const lineOf = c => c.replace(/[0-9]/g, "").toLowerCase().replace("ce", "cc").replace("cg", "ew");
+const mrt = m => `<span class="mrt">${m[0].map(c => `<span class="code ${lineOf(c)}">${c === "SE" ? "捷运" : c}</span>`).join("")}<span>${m[1]}</span></span>`;
+const feePill = f => f === 0 ? `<span class="pill">免费</span>` : `<span class="pill pay">${f}</span>`;
+
+document.getElementById("days").innerHTML = DAYS.map(d =>
+  `<a class="daycard" href="#day${d.n}"><span class="n">DAY ${d.n}</span><b>${d.title}</b><span>${d.sub}</span><span class="fee">${d.stops.filter(s => !s.alt).length} 站 · ${d.fee}</span></a>`).join("");
+
+const DCOL = { 1: "var(--green)", 2: "var(--orchid)", 3: "var(--amber)" };
+const homeRow = (label, mrtTxt, busTxt) => `<li class="homerow"><span class="t">${label}</span><span class="rail"></span><div class="homebox"><div><span class="tag">地铁</span><span>${mrtTxt}</span></div><div><span class="tag bus">公交</span><span>${busTxt}</span></div></div></li>`;
+document.getElementById("timeline").innerHTML = DAYS.map(d => {
+  const main = d.stops.filter(s => !s.alt);
+  const eats = FOODS.filter(f => f.day === d.n);
+  return `
+  <div class="day" id="day${d.n}" style="--dc:${DCOL[d.n]}">
+    <h3><span class="n">DAY ${d.n}</span>${d.title}<small>${d.sub}</small></h3>
+    <ol class="tl">${homeRow("出发", HOME.trips[d.n][0], HOME.bus[d.n][0])}${d.stops.map(s => `
+      ${s.via ? `<li class="hop"><span></span><span class="rail"></span><span class="txt">${s.via}${BUSVIA[s.name] ? `<br><span class="tag bus">公交</span>${BUSVIA[s.name]}` : ""}</span></li>` : ""}
+      <li class="stop${s.alt ? " alt" : ""}">
+        <span class="t">${s.t}</span><span class="rail"><i>${s.alt ? "备" : main.indexOf(s) + 1}</i></span>
+        <div class="body">
+          <span class="name">${s.name}</span><span class="en">${s.en}</span>
+          <div class="meta">${mrt(s.m)}<span class="dur">${s.dur}</span>${feePill(s.fee)}<a class="maplink" href="${gmap(s.en)}">地图</a></div>
+          <p>${s.note}</p>
+        </div>
+      </li>`).join("")}
+      ${homeRow("返回", HOME.trips[d.n][1], HOME.bus[d.n][1])}
+    </ol>
+    <p class="dayfood"><b>这天吃什么</b>${eats.map(f => `<a href="#food">${f.dish}</a>（${f.place}）`).join("、")}</p>
+  </div>`; }).join("");
+document.getElementById("timeline").addEventListener("click", e => { const a = e.target.closest(".tomap"); if (a) drawMap(+a.dataset.day); });
+
+const ALL = DAYS.flatMap(d => d.stops.map(s => ({ ...s, day: d.n })));
+const FILTERS = [
+  ["全部", () => true],
+  ["免费", s => s.fee === 0],
+  ["需购票", s => s.fee !== 0 && s.type !== "美食"],
+  ["景点", s => s.type === "景点"],
+  ["乐园", s => s.type === "乐园"],
+  ["演出", s => s.type === "演出"],
+  ["美食", s => s.type === "美食"]
+];
+const list = document.getElementById("itemlist");
+list.innerHTML = ALL.map((s, i) => `
+  <article class="item" data-i="${i}">
+    <div class="top"><span class="name">${s.name}</span><span class="dayn">DAY ${s.day}${s.alt ? " 备选" : ""}</span></div>
+    <div class="meta"><span class="pill">${s.type}</span>${feePill(s.fee)}<span class="dur">${s.dur}</span></div>
+    <div class="meta">${mrt(s.m)}</div>
+    <p>${s.note}</p>
+  </article>`).join("");
+
+const bar = document.getElementById("filters");
+bar.innerHTML = FILTERS.map((f, i) => `<button type="button" id="filter-${i}" aria-pressed="${i === 0}">${f[0]}</button>`).join("");
+function apply(i) {
+  let n = 0;
+  list.querySelectorAll(".item").forEach(el => { const ok = FILTERS[i][1](ALL[+el.dataset.i]); el.hidden = !ok; if (ok) n++; });
+  bar.querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  document.getElementById("count").textContent = `共 ${n} 个项目`;
+}
+bar.addEventListener("click", e => { const b = e.target.closest("button"); if (b) apply(+b.id.split("-")[1]); });
+apply(0);
+
+// 美食卡片
+document.getElementById("foodlist").innerHTML = FOODS.map(f => `
+  <article class="item">
+    <div class="top"><span class="name">${f.dish}</span><span class="dayn">DAY ${f.day} · ${f.when}</span></div>
+    <div class="where">${f.place}</div>
+    <div class="meta"><span class="pill pay">${f.price}</span><a class="maplink" href="${gmap(f.en)}">地图</a></div>
+    <p>${f.note}</p>
+  </article>`).join("");
+
+// 真实地图（Leaflet + Esri World Street Map 底图）。先把示意图里错开的点改回实际位置
+const FIX = { "幻彩生辉水舞秀":[1.2847,103.8590], "港湾站进岛":[1.2653,103.8222], "怡丰城晚餐":[1.2644,103.8226] };
+DAYS.forEach(d => d.stops.forEach(s => { if (FIX[s.name]) s.ll = FIX[s.name]; }));
+const FFIX = { "老巴刹沙爹街":[1.2805,103.8507], "怡丰城大食代":[1.2641,103.8218], "麦士威熟食中心 天天海南鸡饭":[1.2803,103.8447], "Zam Zam":[1.3023,103.8586] };
+FOODS.forEach(f => { if (FFIX[f.place]) f.ll = FFIX[f.place]; });
+
+const HEX = { 1: "#0c6a55", 2: "#b0206c", 3: "#a86200" };
+const map = L.map("lmap", { scrollWheelZoom: false });
+map.attributionControl.setPrefix(false);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 19, attribution: "底图 &copy; Esri 及其数据提供方"
+}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+const pin = (txt, bg, sq) => L.divIcon({ className: "", html: `<span class="pin${sq ? " sq" : ""}"${sq ? "" : ` style="background:${bg}"`}>${txt}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+
+function drawMap(v) {
+  layer.clearLayers();
+  const pts = [];
+  let lg = "";
+  DAYS.filter(d => !v || d.n === v).forEach(d => {
+    const main = d.stops.filter(s => !s.alt);
+    L.polyline(main.map(s => s.ll), { color: HEX[d.n], weight: 4, opacity: .7 }).addTo(layer);
+    d.stops.forEach(s => {
+      const n = s.alt ? "备" : main.indexOf(s) + 1;
+      L.marker(s.ll, { icon: pin(n, s.alt ? "#5a6d65" : HEX[d.n]), zIndexOffset: 500 })
+        .bindPopup(`<b>${s.name}</b><br>Day ${d.n} · ${s.t} · ${s.dur}<br>${s.note}`).addTo(layer);
+      if (!v || (!s.alt && !s.far)) pts.push(s.ll);
+      if (v) lg += `<li><i style="background:${s.alt ? "var(--muted)" : HEX[d.n]}">${n}</i>${s.name}${s.far ? "（在西边，拖动或看总览）" : ""}</li>`;
+    });
+    if (!v) lg += `<li><i style="background:${HEX[d.n]}">${d.n}</i>Day ${d.n} ${d.title}</li>`;
+  });
+  FOODS.filter(f => !v || f.day === v).forEach((f, i) => {
+    const c = String.fromCharCode(65 + i);
+    L.marker(f.ll, { icon: pin(v ? c : "食", "", true) })
+      .bindPopup(`<b>${f.dish}</b>：${f.place}<br>Day ${f.day} · ${f.when} · ${f.price}<br>${f.note}`).addTo(layer);
+    if (!v || !f.far) pts.push(f.ll);
+    if (v) lg += `<li><i class="f">${c}</i>${f.dish}（${f.place}）</li>`;
+  });
+  L.circle(HOME.ll, { radius: 700, color: "#12261f", weight: 2, fillOpacity: .12 }).bindTooltip("住处大致范围（荷兰村一带）").addTo(layer);
+  L.marker(HOME.ll, { icon: pin("家", "#12261f") }).bindPopup("住处大致位置（荷兰村一带）").addTo(layer);
+  if (!v) { pts.push(HOME.ll); lg += `<li><i class="f">食</i>美食推荐</li><li><i style="background:var(--ink)">家</i>住处大致范围（圆圈）</li>`; }
+  map.fitBounds(pts, { padding: [36, 36] });
+  document.getElementById("maplegend").innerHTML = lg;
+  mv.querySelectorAll("button").forEach((x, j) => x.setAttribute("aria-pressed", (j === 0) === (v > 0)));
+}
+const mv = document.getElementById("mapviews");
+mv.innerHTML = ["只看这一天", "三天总览"].map((t, i) => `<button type="button" id="mapview-${i}" aria-pressed="false">${t}</button>`).join("");
+mv.addEventListener("click", e => { const x = e.target.closest("button"); if (x) drawMap(x.id === "mapview-0" ? curDay : 0); });
+
+// 分页：一次只显示一个部分，路线里一次只显示一天
+let curDay = 1;
+function selectDay(n) {
+  curDay = n;
+  document.querySelectorAll("#timeline .day").forEach(el => { el.hidden = el.id !== "day" + n; });
+  document.querySelectorAll(".daycard").forEach((el, i) => el.setAttribute("aria-current", i + 1 === n ? "true" : "false"));
+  drawMap(n);
+}
+const VMAP = { days: "route", map: "route", route: "route", items: "items", food: "food", bus: "bus", tips: "tips" };
+Object.keys(VMAP).forEach(id => { document.getElementById(id).dataset.view = VMAP[id]; });
+function showView() {
+  const h = location.hash.slice(1);
+  const dm = /^day([123])$/.exec(h);
+  const view = ["items", "food", "bus", "tips"].includes(h) ? h : "route";
+  document.querySelectorAll("[data-view]").forEach(el => { el.hidden = el.dataset.view !== view; });
+  document.querySelectorAll("nav a").forEach(a => { if (a.getAttribute("href") === "#" + view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (typeof map !== "undefined" && map.invalidateSize) map.invalidateSize();
+  if (dm) selectDay(+dm[1]); else if (view === "route") selectDay(curDay);
+}
+addEventListener("hashchange", () => {
+  const keep = /^#day[123]$/.test(location.hash);
+  showView();
+  const top = document.querySelector("nav").offsetTop;
+  if (!keep && window.scrollY > top) window.scrollTo(0, top);
+});
+showView();
+</script>
+</body>
+</html>
